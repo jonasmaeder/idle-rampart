@@ -1,0 +1,68 @@
+:root {
+  --bg: #0b1026;
+  --panel: #131a35;
+  --accent: #22d3ee;
+  --gold: #facc15;
+  --text: #e2e8f0;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: radial-gradient(circle at top, #172554, var(--bg));
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+  min-height: 100vh;
+}
+
+#app { max-width: 1000px; margin: 0 auto; padding: 16px; }
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+h1 { font-size: 1.4rem; margin: 0; color: var(--accent); }
+
+#stats { display: flex; gap: 16px; font-weight: 600; }
+#gold-label { color: var(--gold); }
+#hearts-label { color: #f87171; }
+
+main { display: flex; gap: 16px; flex-wrap: wrap; }
+
+canvas {
+  background: #0f172a;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+}
+
+#shop {
+  flex: 1;
+  min-width: 260px;
+  background: var(--panel);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.shop-item {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.shop-item:hover { border-color: var(--accent); }
+.shop-item h3 { margin: 0 0 4px; font-size: 0.95rem; }
+.shop-item p { margin: 0; font-size: 0.8rem; color: #94a3b8; }
+.shop-item .cost { color: var(--gold); font-weight: 700; }
+.shop-item.disabled { opacity: 0.45; cursor: default; }
+
+footer { margin-top: 12px; font-size: 0.8rem; color: #94a3b8; }

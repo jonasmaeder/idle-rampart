@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Idle Rampart</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <header>
+      <h1>Idle Rampart</h1>
+      <div id="stats">
+        <span id="gold-label">Gold: 0</span>
+        <span id="income-label">+0/s</span>
+        <span id="wave-label">Wave 1</span>
+        <span id="hearts-label">♥♥♥</span>
+      </div>
+    </header>
+    <main>
+      <canvas id="game" width="640" height="640"></canvas>
+      <aside id="shop"></aside>
+    </main>
+    <footer>
+      <p>Click a glowing pad to build. Click a tower to upgrade. Progress saves automatically.</p>
+    </footer>
+  </div>
+  <script src="main.js"></script>
+</body>
+</html>
