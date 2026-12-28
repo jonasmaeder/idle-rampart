@@ -64,6 +64,8 @@ const TOWER_TYPES = {
 };
 
 let state = null;
+// Tower type selected for building (tap a pad on the map to place it).
+let selectedType = "archer";
 
 function newGame() {
   return {
@@ -207,6 +209,36 @@ function updateTowers(dt) {
   state.monsters = state.monsters.filter((m) => !m.dead);
 }
 
+// ---------- Map input: tap pads to build, tap towers to upgrade ----------
+function canvasPoint(event) {
+  // Convert a mouse/touch event to game coordinates, accounting for CSS scaling.
+  const rect = canvas.getBoundingClientRect();
+  const source = event.changedTouches ? event.changedTouches[0] : event;
+  return {
+    x: ((source.clientX - rect.left) / rect.width) * W,
+    y: ((source.clientY - rect.top) / rect.height) * H,
+  };
+}
+
+function handleMapTap(event) {
+  const p = canvasPoint(event);
+  // Tower on a pad? Try to upgrade it.
+  const tower = state.towers.find((t) => {
+    const pad = PADS[t.pad];
+    return Math.hypot(pad.x - p.x, pad.y - p.y) <= 22;
+  });
+  if (tower) {
+    buy("up:" + tower.id);
+    return;
+  }
+  // Empty pad? Build the selected type.
+  const used = new Set(state.towers.map((t) => t.pad));
+  const padIndex = PADS.findIndex((pad, i) => !used.has(i) && Math.hypot(pad.x - p.x, pad.y - p.y) <= 26);
+  if (padIndex !== -1) buy("buildAt:" + padIndex);
+}
+
+canvas.addEventListener("click", handleMapTap);
+
 // ---------- UI (shop) ----------
 const shop = document.getElementById("shop");
 
@@ -214,11 +246,13 @@ function renderShop() {
   const items = [];
   for (const [key, def] of Object.entries(TOWER_TYPES)) {
     items.push({
-      key: "build:" + key,
-      title: def.name,
+      key: "select:" + key,
+      title: def.name + (selectedType === key ? " ✓" : ""),
       desc: `${def.desc} DMG ${def.damage} / ${def.rate.toFixed(1)}s / range ${def.range}px`,
       cost: def.cost,
       afford: state.gold >= def.cost,
+      selected: selectedType === key,
+      hint: "Select, then tap a pad",
     });
   }
   const mineCost = Math.floor(40 * Math.pow(1.35, state.mineLevel));
@@ -235,7 +269,7 @@ function renderShop() {
     items.push({
       key: "up:" + t.id,
       title: `${def.name} Lv ${t.level + 1}`,
-      desc: "Damage, fire rate and range all improve.",
+      desc: "Damage, fire rate and range all improve. You can also tap the tower on the map.",
       cost,
       afford: state.gold >= cost,
     });
@@ -244,7 +278,9 @@ function renderShop() {
   shop.innerHTML = "";
   for (const item of items) {
     const div = document.createElement("div");
-    div.className = "shop-item" + (item.afford ? "" : " disabled");
+    div.className = "shop-item"
+      + (item.afford ? "" : " disabled")
+      + (item.selected ? " selected" : "");
     div.innerHTML = `<h3>${item.title}</h3><p>${item.desc}</p><p class="cost">Cost: ${item.cost} gold</p>`;
     div.onclick = () => buy(item.key);
     shop.appendChild(div);
@@ -252,14 +288,17 @@ function renderShop() {
 }
 
 function buy(key) {
-  if (key.startsWith("build:")) {
-    const type = key.slice(6);
-    const def = TOWER_TYPES[type];
-    const used = new Set(state.towers.map((t) => t.pad));
-    const pad = PADS.findIndex((_, i) => !used.has(i));
-    if (pad === -1 || state.gold < def.cost) return;
+  if (key.startsWith("select:")) {
+    selectedType = key.slice(7);
+    renderShop();
+    return;
+  }
+  if (key.startsWith("buildAt:")) {
+    const pad = parseInt(key.slice(8), 10);
+    const def = TOWER_TYPES[selectedType];
+    if (state.gold < def.cost) return;
     state.gold -= def.cost;
-    state.towers.push({ id: Math.random().toString(36).slice(2), pad, type, level: 0, cooldown: 0 });
+    state.towers.push({ id: Math.random().toString(36).slice(2), pad, type: selectedType, level: 0, cooldown: 0 });
   } else if (key === "mine") {
     const cost = Math.floor(40 * Math.pow(1.35, state.mineLevel));
     if (state.gold < cost) return;
@@ -330,17 +369,22 @@ function draw() {
   ctx.fillStyle = "#ea580c";
   ctx.fillRect(KEEP.x - 18, KEEP.y - 28, 36, 20);
 
-  // Empty build pads
+  // Empty build pads (brighter when a tower type is selected)
   const used = new Set(state.towers.map((t) => t.pad));
   PADS.forEach((p, i) => {
     if (used.has(i)) return;
     ctx.beginPath();
     ctx.arc(p.x, p.y, 18, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(34, 211, 238, 0.12)";
+    ctx.fillStyle = "rgba(34, 211, 238, 0.18)";
     ctx.fill();
-    ctx.strokeStyle = "rgba(34, 211, 238, 0.45)";
+    ctx.strokeStyle = "rgba(34, 211, 238, 0.6)";
     ctx.lineWidth = 2;
     ctx.stroke();
+    ctx.fillStyle = "rgba(226, 232, 240, 0.7)";
+    ctx.font = "bold 14px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("+", p.x, p.y);
   });
 
   // Towers (number = upgrade level)
